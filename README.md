@@ -1,5 +1,7 @@
 # BotArena — Sealed-Bid Delivery Duels
 
+
+
 A complete, playable browser game about sealed-bid delivery orders. Two autonomous
 bots face the same 30 delivery orders; on every order both submit a hidden integer
 bid (or pass), the lowest valid bid wins the order, and the identical order
@@ -145,3 +147,4 @@ LICENSE                  MIT
 ## License
 
 MIT — see `LICENSE`.
+[![make.fun bounty](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b) [![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b) [![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
