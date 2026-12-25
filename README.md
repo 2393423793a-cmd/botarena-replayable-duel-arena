@@ -1,5 +1,10 @@
 # BotArena — Sealed-Bid Delivery Duels
 
+![make.fun bounty](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)
+![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/rank.svg)
+![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/reward.svg)
+
+Entry for the [make.fun](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b) bounty `u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b`.
 
 
 A complete, playable browser game about sealed-bid delivery orders. Two autonomous
@@ -12,30 +17,23 @@ the identical duel log, verifiable by the short duel-log hash shown in the UI.
 
 ## How to open
 
-Open `game/index.html` (or the built copy `output/game/index.html`) directly in
-desktop Chrome from the local file system. No server, no build step, no network
-requests — the whole game is one static HTML file.
+Open `game/index.html` directly in desktop Chrome from the local file system,
+or serve `game/` with any static file server. No build step, no network
+requests — plain static files (`index.html` + classic scripts `bots.js`,
+`engine.js`, `league.js`, `app.js`).
 
-To rebuild the `output/` folder (game, screenshots, `dossier.json`):
+`main.ts` is the entry hand-in program: it copies `game/` and `screenshots/`
+to `/output` and writes `/output/dossier.json` with the vendored make.fun
+library (`vendor/makefun-game.ts`, unchanged). Outside the grader's
+container, point it at a local folder:
 
 ```sh
-node main.ts
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
 Node 22+ standard library only. (Early Node 22.x may need
-`node --experimental-strip-types main.ts`.) Running the build twice produces
-byte-identical output. To verify that yourself:
-
-```sh
-node main.ts && find output -type f | sort | xargs sha256sum > /tmp/run1.txt
-node main.ts && find output -type f | sort | xargs sha256sum > /tmp/run2.txt
-diff /tmp/run1.txt /tmp/run2.txt   # no output = byte-identical
-```
-
-The build first checks that `game/index.html`, `README.md` and `LICENSE`
-exist and that `assets/screenshots/` holds 3–4 PNG screenshots, and clears
-`output/screenshots/` before copying, so no stale screenshot can survive a
-rebuild.
+`node --experimental-strip-types main.ts`.) Running it twice produces
+byte-identical output, `dossier.json` included.
 
 Run the determinism test suite with:
 
@@ -134,12 +132,14 @@ exposed as `window.BotArena.engine` (`runDuel`, `runLeaderboard`,
 ## Layout
 
 ```
-game/index.html          the game (engine + UI, single file, offline)
-main.ts                  deterministic build: writes output/
-assets/screenshots/      screenshot sources copied by the build
-output/game/index.html   built game
-output/screenshots/      01 live duel · 02 replay · 03 leaderboard · 04 version comparison
-output/dossier.json      rules, bots, sample duel, leaderboard, comparison summary
+game/index.html          page shell + styles (offline, no network requests)
+game/bots.js             built-in bots + bot interface (bid(state) -> cents | null)
+game/engine.js           deterministic duel engine (orders, bid judging, legs, hash)
+game/league.js           round-robin leaderboard + version comparison
+game/app.js              UI: arena, replay, leaderboard, versions, developer views
+screenshots/             1-arena · 2-replay · 3-leaderboard · 4-versions (real renders)
+vendor/makefun-game.ts   official make.fun dossier library (unchanged)
+main.ts                  hand-in: copies game/ + screenshots/ to /output, writes dossier.json
 test-determinism.mjs     determinism + rules test suite
 LICENSE                  MIT
 ```
@@ -147,4 +147,3 @@ LICENSE                  MIT
 ## License
 
 MIT — see `LICENSE`.
-[![make.fun bounty](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b) [![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b) [![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/2393423793a-cmd/botarena-replayable-duel-arena/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)

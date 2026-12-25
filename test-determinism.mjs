@@ -1,7 +1,8 @@
 // BotArena determinism + rules tests. Run: node test-determinism.mjs
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -14,7 +15,8 @@ const check = (name, cond) => {
 };
 
 const html = readFileSync(join(root, "game", "index.html"), "utf8");
-const engineSrc = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
+const engineSrc = ["bots.js", "engine.js", "league.js"]
+  .map((f) => readFileSync(join(root, "game", f), "utf8")).join("\n");
 const sandbox = { module: { exports: {} } };
 runInNewContext(engineSrc, sandbox);
 const E = sandbox.module.exports;
@@ -98,7 +100,7 @@ check("version comparison: 3 opponents, changed orders listed",
   cmp.rows.length === 3 && cmp.rows.every((r) => Array.isArray(r.changed)) &&
   cmp.rows.some((r) => r.changed.length > 0));
 
-// --- build byte-identity (main.ts twice) ---
+// --- build byte-identity (main.ts twice, official buildDossier) ---
 function hashTree(dir) {
   const h = createHash("sha256");
   const walk = (d, rel) => {
@@ -111,16 +113,27 @@ function hashTree(dir) {
   walk(dir, "");
   return h.digest("hex");
 }
-execFileSync(process.execPath, [join(root, "main.ts")], { stdio: "pipe" });
-const tree1 = hashTree(join(root, "output"));
-execFileSync(process.execPath, [join(root, "main.ts")], { stdio: "pipe" });
-const tree2 = hashTree(join(root, "output"));
-check("main.ts double-run output byte-identical", tree1 === tree2);
+const out1 = mkdtempSync(join(tmpdir(), "botarena-out1-"));
+const out2 = mkdtempSync(join(tmpdir(), "botarena-out2-"));
+execFileSync(process.execPath, [join(root, "main.ts")],
+  { stdio: "pipe", env: { ...process.env, MAKEFUN_OUTPUT_DIR: out1 } });
+execFileSync(process.execPath, [join(root, "main.ts")],
+  { stdio: "pipe", env: { ...process.env, MAKEFUN_OUTPUT_DIR: out2 } });
+check("main.ts double-run output byte-identical", hashTree(out1) === hashTree(out2));
 
-const dossier = JSON.parse(readFileSync(join(root, "output", "dossier.json"), "utf8"));
-check("dossier sample hash matches engine", dossier.sampleDuel.duelLogHash === log1.hash);
+const dossier = JSON.parse(readFileSync(join(out1, "dossier.json"), "utf8"));
+check("dossier.json written by buildDossier", typeof dossier === "object" && dossier !== null);
+check("output screenshots are the 4 entry shots",
+  readdirSync(join(out1, "screenshots")).sort().join() ===
+  "1-arena.png,2-replay.png,3-leaderboard.png,4-versions.png");
 check("output game equals source game",
-  readFileSync(join(root, "output", "game", "index.html"), "utf8") === html);
+  readFileSync(join(out1, "game", "index.html"), "utf8") === html &&
+  ["bots.js", "engine.js", "league.js", "app.js"].every((f) =>
+    readFileSync(join(out1, "game", f), "utf8") ===
+    readFileSync(join(root, "game", f), "utf8")));
+check("game has no network references",
+  !/https?:\/\//.test(html + engineSrc +
+    readFileSync(join(root, "game", "app.js"), "utf8")));
 
 console.log(failures === 0 ? "\nALL TESTS PASS" : "\n" + failures + " TEST(S) FAILED");
 process.exit(failures === 0 ? 0 : 1);
